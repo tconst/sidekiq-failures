@@ -87,12 +87,18 @@ module Sidekiq
         end
 
         app.get "/failures" do
-          page_param = Sidekiq::Failures::WebExtension.fetch_param_value("/failures", "page").call(self)
-          count_param = Sidekiq::Failures::WebExtension.fetch_param_value("/failures", "count").call(self)
-          @count = (count_param || 25).to_i
+          x = Sidekiq::Failures::WebExtension.fetch_param_value("/failures", "substr").call(self)
 
-          (@current_page, @total_size, @failures) = page(LIST_KEY, page_param, @count, :reverse => true)
-          @failures = @failures.map {|msg, score| Sidekiq::SortedEntry.new(nil, score, msg) }
+          if x && x != ""
+            @failures = search(Sidekiq::Failures::FailureSet.new, x)
+          else
+            page_param = Sidekiq::Failures::WebExtension.fetch_param_value("/failures", "page").call(self)
+            count_param = Sidekiq::Failures::WebExtension.fetch_param_value("/failures", "count").call(self)
+            @count = (count_param || 25).to_i
+
+            (@current_page, @total_size, @failures) = page(LIST_KEY, page_param, @count, :reverse => true)
+            @failures = @failures.map {|msg, score| Sidekiq::SortedEntry.new(nil, score, msg) }
+          end
 
           render(:erb, File.read(failures_view_path))
         end
@@ -163,18 +169,6 @@ module Sidekiq
         app.post "/failures/all/retry" do
           FailureSet.new.retry_all_failures
           redirect "#{root_path}failures"
-        end
-
-        app.get '/filter/failures' do
-          redirect "#{root_path}failures"
-        end
-
-        app.post '/filter/failures' do
-          substr_param = Sidekiq::Failures::WebExtension.fetch_param_value("/filter/failures", "substr").call(self)
-          @failures = Sidekiq::Failures::FailureSet.new.scan("*#{substr_param}*")
-          @current_page = 1
-          @count = @total_size = @failures.count
-          render(:erb, File.read(failures_view_path))
         end
       end
     end

@@ -190,7 +190,7 @@ module Sidekiq
       if defined? Sidekiq::Pro
         it 'can filter failure' do
           create_sample_failure
-          post '/filter/failures', { authenticity_token: TOKEN, substr: 'new' }
+          get '/failures', substr: 'new'
 
           _(last_response.status).must_equal 200
         end
@@ -220,8 +220,8 @@ module Sidekiq
         describe 'the details page' do
           before do
             @failure = create_sample_failure(
-              args: ['<h1>omg</h1>', '<script>alert("xss2")</script>'], 
-              error_message: '<p>wow</p>', 
+              args: ['<h1>omg</h1>', '<script>alert("xss2")</script>'],
+              error_message: '<p>wow</p>',
               error_class: '<script>alert("xss")</script>ArgumentError'
             )
             get "/failures/#{build_param_key(@failure)}"
